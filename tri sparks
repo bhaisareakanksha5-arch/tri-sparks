@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlaceBridge - Smart Career Matching</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Poppins', sans-serif; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body { background: linear-gradient(135deg, #f0f4ff 0%, #e8f0ff 50%, #f5e6ff 100%); }
+    
+    .gradient-primary { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); }
+    .gradient-secondary { background: linear-gradient(135deg, #ec4899 0%, #f97316 100%); }
+    .glass { backdrop-filter: blur(20px); background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.8); }
+    .glass-dark { backdrop-filter: blur(20px); background: rgba(79, 70, 229, 0.1); border: 1px solid rgba(79, 70, 229, 0.2); }
+    
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+    @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); } 50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); } }
+    @keyframes slide-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    
+    .animate-fade-in-up { animation: fadeInUp 0.6s ease-out; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .animate-slide-in { animation: slide-in 0.5s ease-out; }
+    .animate-bounce { animation: bounce 2s ease-in-out infinite; }
+    
+    .card-hover { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .card-hover:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(99, 102, 241, 0.2); }
+    
+    #app { height: 100%; overflow: hidden; }
+    .screen { width: 100%; height: 100%; display: none; flex-direction: column; }
+    .screen.active { display: flex; }
+    
+    .match-circle { 
+      width: 140px; 
+      height: 140px; 
+      border-radius: 50%; 
+      background: conic-gradient(#6366f1 0deg calc(var(--score) * 3.6deg), #e5e7eb calc(var(--score) * 3.6deg));
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+    }
+    
+    .skill-tag { 
+      display: inline-block; 
+      padding: 6px 14px; 
+      border-radius: 999px; 
+      font-size: 0.85rem; 
+      font-weight: 500;
+      background: #f3f4f6;
+      color: #374151;
+      transition: all 0.3s ease;
+    }
+    .skill-tag.matched { background: #dbeafe; color: #1e40af; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full flex flex-col">
+   <!-- SPLASH SCREEN -->
+   <div id="splash-screen" class="screen active items-center justify-center px-4" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);">
+    <div class="text-center animate-fade-in-up">
+     <div class="w-24 h-24 mx-auto mb-6 bg-white bg-opacity-20 rounded-3xl flex items-center justify-center animate-float">
+      <i data-lucide="bridge-2" style="width: 48px; height: 48px; color: white;"></i>
+     </div>
+     <h1 class="text-4xl font-800 text-white mb-2">PlaceBridge</h1>
+     <p class="text-white text-opacity-80 text-base font-300">Bridge Your Skills to the Right Career</p>
+    </div>
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2">
+     <div class="flex gap-2">
+      <div class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0s;"></div>
+      <div class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0.2s;"></div>
+      <div class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0.4s;"></div>
+     </div>
+    </div>
+   </div><!-- ONBOARDING SCREENS -->
+   <div id="onboarding-screen" class="screen items-center justify-center px-4 overflow-y-auto" style="background: linear-gradient(135deg, #f0f4ff 0%, #e8f0ff 50%, #f5e6ff 100%);">
+    <div class="max-w-md w-full py-8">
+     <div id="onboarding-content" class="text-center animate-fade-in-up">
+      <!-- Slides will be rendered here -->
+     </div>
+     <div class="flex gap-2 justify-center mt-12 mb-8">
+      <button onclick="changeSlide(-1)" class="p-2 rounded-full" style="background: #e5e7eb;"><i data-lucide="chevron-left" style="width: 20px; height: 20px; color: #6366f1;"></i></button>
+      <div class="flex gap-2 flex-1 justify-center">
+       <div id="slide-0" class="w-2 h-2 rounded-full" style="background: #6366f1;"></div>
+       <div id="slide-1" class="w-2 h-2 rounded-full" style="background: #d1d5db;"></div>
+       <div id="slide-2" class="w-2 h-2 rounded-full" style="background: #d1d5db;"></div>
+      </div><button onclick="changeSlide(1)" class="p-2 rounded-full" style="background: #e5e7eb;"><i data-lucide="chevron-right" style="width: 20px; height: 20px; color: #6366f1;"></i></button>
+     </div><button id="onboarding-cta" onclick="proceedFromOnboarding()" class="w-full py-3 rounded-xl font-700 text-white" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">Get Started</button>
+    </div>
+   </div><!-- AUTH SCREEN -->
+   <div id="auth-screen" class="screen items-center justify-center px-4 overflow-y-auto" style="background: linear-gradient(135deg, #f0f4ff 0%, #e8f0ff 50%, #f5e6ff 100%);">
+    <div class="max-w-sm w-full">
+     <div class="mb-8 animate-fade-in-up">
+      <h2 class="text-3xl font-800" style="color: #1f2937;">Welcome to PlaceBridge</h2>
+      <p class="text-gray-600 mt-2">Your career journey starts here</p>
+     </div>
+     <div id="auth-form" class="space-y-4">
+      <div class="animate-fade-in-up">
+       <input type="email" id="auth-email" placeholder="Email address" class="w-full px-4 py-3 rounded-xl outline-none" style="background: white; border: 1px solid #e5e7eb;">
+      </div>
+      <div class="animate-fade-in-up" style="animation-delay: 0.1s;">
+       <input type="password" id="auth-password" placeholder="Password" class="w-full px-4 py-3 rounded-xl outline-none" style="background: white; border: 1px solid #e5e7eb;">
+      </div>
+      <div class="animate-fade-in-up" style="animation-delay: 0.2s;">
+       <input type="text" id="auth-name" placeholder="Full name" class="w-full px-4 py-3 rounded-xl outline-none" style="background: white; border: 1px solid #e5e7eb;">
+      </div>
+      <div class="animate-fade-in-up" style="animation-delay: 0.3s;">
+       <input type="number" id="auth-cgpa" placeholder="CGPA (0-10)" min="0" max="10" step="0.1" class="w-full px-4 py-3 rounded-xl outline-none" style="background: white; border: 1px solid #e5e7eb;">
+      </div>
+      <div class="animate-fade-in-up" style="animation-delay: 0.4s;">
+       <button onclick="handleAuth()" class="w-full py-3 rounded-xl font-700 text-white" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">Create Account</button>
+      </div>
+     </div>
+    </div>
+   </div><!-- DASHBOARD SCREEN -->
+   <div id="dashboard-screen" class="screen overflow-hidden">
+    <!-- Header -->
+    <div class="px-4 py-6 border-b" style="background: white; border-color: #f3f4f6;">
+     <div class="flex items-center justify-between mb-2">
+      <h1 id="greeting" class="text-2xl font-800" style="color: #1f2937;">Hi Akanksha 👋</h1><button onclick="logout()" class="p-2 rounded-lg" style="background: #f3f4f6;"> <i data-lucide="log-out" style="width: 20px; height: 20px; color: #6366f1;"></i> </button>
+     </div>
+     <p class="text-sm" style="color: #6b7280;">Great to see you again!</p>
+    </div><!-- Main Content -->
+    <div class="flex-1 overflow-y-auto">
+     <div class="max-w-2xl mx-auto px-4 py-6 space-y-6">
+      <!-- Match Score Card -->
+      <div class="card-hover rounded-3xl p-8 text-center" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white;">
+       <p class="text-sm font-600 text-opacity-80" style="color: white;">Your Career Match Score</p>
+       <div class="flex justify-center mt-6 mb-6">
+        <div class="match-circle" style="--score: 85;">
+         <div class="text-center">
+          <div class="text-3xl font-800">
+           85%
+          </div>
+          <div class="text-xs font-500">
+           Match
+          </div>
+         </div>
+        </div>
+       </div>
+       <p class="text-sm font-500 text-opacity-90">You're a great fit for available roles</p>
+      </div><!-- Stats Grid -->
+      <div class="grid grid-cols-3 gap-4">
+       <div class="glass rounded-2xl p-4 text-center">
+        <i data-lucide="briefcase" style="width: 24px; height: 24px; color: #6366f1; margin: 0 auto 8px;"></i>
+        <div class="text-2xl font-700" style="color: #1f2937;">
+         12
+        </div>
+        <div class="text-xs" style="color: #6b7280;">
+         Jobs Found
+        </div>
+       </div>
+       <div class="glass rounded-2xl p-4 text-center">
+        <i data-lucide="target" style="width: 24px; height: 24px; color: #ec4899; margin: 0 auto 8px;"></i>
+        <div class="text-2xl font-700" style="color: #1f2937;">
+         3
+        </div>
+        <div class="text-xs" style="color: #6b7280;">
+         Applications
+        </div>
+       </div>
+       <div class="glass rounded-2xl p-4 text-center">
+        <i data-lucide="zap" style="width: 24px; height: 24px; color: #f97316; margin: 0 auto 8px;"></i>
+        <div class="text-2xl font-700" style="color: #1f2937;">
+         8
+        </div>
+        <div class="text-xs" style="color: #6b7280;">
+         Skills
+        </div>
+       </div>
+      </div><!-- Recommended Careers -->
+      <div>
+       <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-700" style="color: #1f2937;">Recommended for You</h2><a href="#" class="text-sm font-600" style="color: #6366f1;">See all</a>
+       </div>
+       <div id="recommended-jobs" class="space-y-3">
+        <!-- Jobs will be rendered here -->
+       </div>
+      </div><!-- Skills Section -->
+      <div>
+       <h2 class="text-lg font-700 mb-4" style="color: #1f2937;">Your Skills</h2>
+       <div id="skills-display" class="flex flex-wrap gap-2 mb-4">
+        <!-- Skills will be rendered here -->
+       </div>
+       <div class="glass rounded-2xl p-4">
+        <div class="flex gap-2">
+         <input type="text" id="skill-input" placeholder="Add a skill..." class="flex-1 px-4 py-2 rounded-lg outline-none" style="background: rgba(255,255,255,0.5); border: none;"> <button onclick="addSkillFromInput()" class="px-4 py-2 rounded-lg font-600 text-white" style="background: #6366f1;">Add</button>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div><!-- Toast -->
+  <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 px-6 py-3 rounded-full text-sm font-600 text-white opacity-0 pointer-events-none transition-opacity" style="background: #6366f1;">
+   Skill added!
+  </div>
+  <script>
+    const defaultConfig = {
+      app_title: "PlaceBridge",
+      tagline: "Bridge Your Skills to the Right Career",
+      primary_color: "#6366f1"
+    };
+
+    // DATA
+    let currentUser = null;
+    let currentSelectedJob = null;
+    let userProfile = { cgpa: 7.5, skills: ["JavaScript", "Python", "React", "SQL", "AWS"] };
+    let applications = [];
+    let currentSlide = 0;
+    
+    const SLIDES = [
+      {
+        title: "Discover Careers Tailored for You",
+        description: "Get personalized job recommendations based on your skills and academic performance.",
+        icon: "sparkles",
+        color: "#6366f1"
+      },
+      {
+        title: "Smart Matching Technology",
+        description: "Our AI analyzes your CGPA, skills, and background to find perfect matches.",
+        icon: "brain",
+        color: "#ec4899"
+      },
+      {
+        title: "Get Guaranteed Opportunities",
+        description: "Only see jobs you're eligible for. Increase your success rate by 3x.",
+        icon: "target",
+        color: "#f97316"
+      }
+    ];
+
+    const SAMPLE_JOBS = [
+      { id: "1", title: "SDE Intern", company: "Google", cgpa: 8.0, skills: ["Python", "JavaScript"], match: 85, salary: "₹45K/mo", desc: "Work on production systems" },
+      { id: "2", title: "Frontend Developer", company: "Microsoft", cgpa: 7.5, skills: ["React", "JavaScript"], match: 78, salary: "₹38K/mo", desc: "Build cloud interfaces" },
+      { id: "3", title: "Backend Engineer", company: "Amazon", cgpa: 7.0, skills: ["Java", "AWS"], match: 72, salary: "₹40K/mo", desc: "Scale backend systems" },
+      { id: "4", title: "Data Engineer", company: "Goldman Sachs", cgpa: 8.2, skills: ["Python", "SQL"], match: 88, salary: "₹50K/mo", desc: "Financial data pipeline" }
+    ];
+
+    // ELEMENT SDK
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        document.documentElement.style.setProperty('--primary-color', config.primary_color || defaultConfig.primary_color);
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { 
+            get: () => config.primary_color || defaultConfig.primary_color, 
+            set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } 
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ["app_title", config.app_title || defaultConfig.app_title],
+        ["tagline", config.tagline || defaultConfig.tagline],
+        ["primary_color", config.primary_color || defaultConfig.primary_color]
+      ])
+    });
+
+    // DATA SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        applications = data;
+        renderDashboard();
+      }
+    };
+
+    (async () => {
+      await window.dataSdk.init(dataHandler);
+    })();
+
+    // NAVIGATION
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+      lucide.createIcons();
+    }
+
+    function changeSlide(direction) {
+      currentSlide = Math.max(0, Math.min(2, currentSlide + direction));
+      renderOnboarding();
+    }
+
+    function proceedFromOnboarding() {
+      showScreen("auth-screen");
+    }
+
+    // SPLASH TIMER
+    setTimeout(() => {
+      showScreen("onboarding-screen");
+      renderOnboarding();
+    }, 2000);
+
+    function renderOnboarding() {
+      const slide = SLIDES[currentSlide];
+      const content = document.getElementById("onboarding-content");
+      
+      content.innerHTML = `
+        <div class="w-20 h-20 mx-auto mb-6 rounded-2xl flex items-center justify-center" style="background: ${slide.color}22;">
+          <i data-lucide="${slide.icon}" style="width: 40px; height: 40px; color: ${slide.color};"></i>
+        </div>
+        <h2 class="text-2xl font-800" style="color: #1f2937;">${slide.title}</h2>
+        <p class="text-gray-600 mt-3">${slide.description}</p>
+      `;
+
+      document.querySelectorAll("[id^='slide-']").forEach((el, i) => {
+        el.style.background = i === currentSlide ? "#6366f1" : "#d1d5db";
+      });
+
+      document.getElementById("onboarding-cta").textContent = currentSlide === 2 ? "Start Now" : "Next";
+      
+      lucide.createIcons();
+    }
+
+    // AUTH
+    async function handleAuth() {
+      const name = document.getElementById("auth-name").value;
+      const email = document.getElementById("auth-email").value;
+      const cgpa = parseFloat(document.getElementById("auth-cgpa").value);
+
+      if (!name || !email || !cgpa) {
+        showToast("Please fill all fields");
+        return;
+      }
+
+      currentUser = { name, email };
+      userProfile.cgpa = cgpa;
+      
+      // Save profile to data SDK
+      const result = await window.dataSdk.create({
+        id: "profile-" + Date.now(),
+        type: "profile",
+        user_name: name,
+        cgpa: cgpa.toString(),
+        skills: userProfile.skills.join(","),
+        timestamp: new Date().toISOString()
+      });
+
+      if (result.isOk) {
+        document.getElementById("greeting").textContent = `Hi ${name} 👋`;
+        showScreen("dashboard-screen");
+        renderDashboard();
+      } else {
+        showToast("Error creating profile");
+      }
+    }
+
+    // DASHBOARD
+    function renderDashboard() {
+      renderRecommendedJobs();
+      renderSkills();
+    }
+
+    function renderRecommendedJobs() {
+      const container = document.getElementById("recommended-jobs");
+      const primary = window.elementSdk.config?.primary_color || defaultConfig.primary_color;
+      
+      container.innerHTML = SAMPLE_JOBS.map(job => `
+        <div class="card-hover glass rounded-2xl p-4 cursor-pointer" onclick="showJobDetail('${job.id}')">
+          <div class="flex items-start justify-between mb-2">
+            <div>
+              <h3 class="font-700" style="color: #1f2937;">${job.title}</h3>
+              <p class="text-sm" style="color: #6b7280;">${job.company}</p>
+            </div>
+            <div class="bg-opacity-20 px-3 py-1 rounded-full text-sm font-600" style="background: ${primary}22; color: ${primary};">
+              ${job.match}%
+            </div>
+          </div>
+          <div class="flex gap-1 flex-wrap mb-2">
+            ${job.skills.slice(0, 2).map(s => `<span class="skill-tag text-xs">${s}</span>`).join("")}
+          </div>
+          <p class="text-xs" style="color: #6b7280;">${job.salary}</p>
+        </div>
+      `).join("");
+
+      lucide.createIcons();
+    }
+
+    function renderSkills() {
+      const container = document.getElementById("skills-display");
+      const primary = window.elementSdk.config?.primary_color || defaultConfig.primary_color;
+      
+      container.innerHTML = userProfile.skills.map(skill => `
+        <span class="skill-tag cursor-pointer" onclick="removeSkill('${skill}')" style="background: ${primary}22; color: ${primary}; cursor: pointer;">
+          ${skill} ✕
+        </span>
+      `).join("");
+    }
+
+    function addSkillFromInput() {
+      const input = document.getElementById("skill-input");
+      const skill = input.value.trim();
+
+      if (!skill || userProfile.skills.includes(skill)) {
+        showToast("Skill already added or invalid");
+        return;
+      }
+
+      userProfile.skills.push(skill);
+      input.value = "";
+      renderSkills();
+      showToast("Skill added!");
+      
+      // Save to data SDK
+      (async () => {
+        const result = await window.dataSdk.create({
+          id: "skill-" + Date.now(),
+          type: "skill",
+          user_name: currentUser?.name || "User",
+          skills: skill,
+          timestamp: new Date().toISOString()
+        });
+        if (!result.isOk) {
+          showToast("Error saving skill");
+        }
+      })();
+    }
+
+    function removeSkill(skill) {
+      userProfile.skills = userProfile.skills.filter(s => s !== skill);
+      renderSkills();
+    }
+
+    function showJobDetail(jobId) {
+      const job = SAMPLE_JOBS.find(j => j.id === jobId);
+      currentSelectedJob = job;
+      
+      // Create a detail modal overlay
+      const modal = document.createElement("div");
+      modal.id = "job-modal";
+      modal.style.cssText = `
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+        display: flex; align-items: flex-end; z-index: 1000;
+      `;
+      
+      const primary = window.elementSdk.config?.primary_color || defaultConfig.primary_color;
+      
+      modal.innerHTML = `
+        <div style="width: 100%; background: white; border-radius: 24px 24px 0 0; padding: 24px; max-height: 80vh; overflow-y-auto; animation: slide-in 0.3s ease-out;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="color: #1f2937; font-size: 24px; font-weight: 800; margin: 0;">${job.title}</h2>
+            <button onclick="closeJobModal()" style="background: #f3f4f6; border: none; border-radius: 8px; width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+              <i data-lucide="x" style="width: 20px; height: 20px; color: #6366f1;"></i>
+            </button>
+          </div>
+          
+          <div style="background: #f9fafb; padding: 16px; border-radius: 16px; margin-bottom: 20px;">
+            <p style="color: #6b7280; font-size: 14px; margin: 0 0 8px 0;"><strong>${job.company}</strong></p>
+            <p style="color: #1f2937; font-size: 18px; font-weight: 700; margin: 0;">${job.salary}</p>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <h3 style="color: #1f2937; font-weight: 700; margin-bottom: 10px;">Job Description</h3>
+            <p style="color: #6b7280; line-height: 1.6;">${job.desc}</p>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <h3 style="color: #1f2937; font-weight: 700; margin-bottom: 10px;">Requirements</h3>
+            <p style="color: #6b7280; margin: 8px 0;"><strong>CGPA:</strong> ${job.cgpa}+</p>
+            <p style="color: #6b7280; margin: 8px 0;"><strong>Required Skills:</strong></p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+              ${job.skills.map(s => `<span class="skill-tag" style="background: ${primary}22; color: ${primary};">${s}</span>`).join("")}
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 20px;">
+            <h3 style="color: #1f2937; font-weight: 700; margin-bottom: 10px;">Your Match: ${job.match}%</h3>
+            <div style="width: 100%; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;">
+              <div style="width: ${job.match}%; height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6); transition: width 0.3s ease;"></div>
+            </div>
+            <p style="color: #6b7280; font-size: 12px; margin-top: 8px;">You meet ${job.match}% of the job requirements</p>
+          </div>
+          
+          <button onclick="applyForJob('${job.id}')" style="width: 100%; padding: 14px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; font-weight: 700; border: none; cursor: pointer; font-size: 16px; transition: all 0.3s ease;">
+            Apply Now
+          </button>
+        </div>
+      `;
+      
+      document.body.appendChild(modal);
+      lucide.createIcons();
+    }
+
+    function closeJobModal() {
+      const modal = document.getElementById("job-modal");
+      if (modal) modal.remove();
+    }
+
+    async function applyForJob(jobId) {
+      if (!currentUser) {
+        showToast("Please log in first");
+        return;
+      }
+
+      const job = SAMPLE_JOBS.find(j => j.id === jobId);
+      
+      const result = await window.dataSdk.create({
+        id: "application-" + Date.now(),
+        type: "application",
+        job_id: jobId,
+        job_title: job.title,
+        company: job.company,
+        user_name: currentUser.name,
+        status: "applied",
+        timestamp: new Date().toISOString(),
+        match_score: job.match.toString()
+      });
+
+      if (result.isOk) {
+        showToast("✅ Applied successfully!");
+        closeJobModal();
+        renderDashboard();
+      } else {
+        showToast("Error applying for job");
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      userProfile = { cgpa: 7.5, skills: [] };
+      showScreen("splash-screen");
+      setTimeout(() => showScreen("onboarding-screen"), 2000);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.style.opacity = "1";
+      setTimeout(() => toast.style.opacity = "0", 2000);
+    }
+
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e1462e8360e85bd',t:'MTc3NDM0MTc4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

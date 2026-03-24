@@ -10,7 +10,7 @@ Many students and job seekers struggle to find the right career opportunities th
 
 ## 💡 Solution
 
-**PlaceBridge** is an AI-powered career matching platform that intelligently analyzes a user's **COPA (academic score), skills, and background** to recommend the most suitable and eligible career opportunities.
+**PlaceBridge** is an AI-powered career matching platform that intelligently analyzes a user's **COPA Cumulative Overall Performance Average, skills, and background** to recommend the most suitable and eligible career opportunities.
 
 It ensures that users only see jobs they are qualified for — increasing success rate and saving time.
 
